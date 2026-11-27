@@ -7,7 +7,7 @@ const CONFIG = {
   EMPRESA: "Mil Colinas",
   SYNC_URL: "https://script.google.com/macros/s/AKfycby6JICrtMzh_gQgNVcHPXUUrjmmc9Ep7YnAOSMenMWOVeaTtD5YKAmWGgbCs0C8D__J/exec",
   // Dirección del Apps Script de PROGRAMACIÓN (la misma para aguacate y arándano). Vacío = se guarda solo en el celular.
-  PROG_URL: "",
+  PROG_URL: "https://script.google.com/macros/s/AKfycbwyokxmVEdNOlhlk-JdqIxiFSXaA3ND16oXyc-4pm7y68a5AB2saj_jsIZMeaTpfK9u2Q/exec",
   JORNADA_H: 8.5,   // horas de un jornal, para estimar jornales
   UNIDADES: ["árboles","plantas","kg","g","bultos","canastillas","m²","ha","metros","hoyos","puntos","litros","bombadas","tanques","camas","trampas","hormigueros","viajes"],
   // La clave de supervisor ahora se revisa en la Google Sheet (Apps Script), no aquí.
