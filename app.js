@@ -342,7 +342,8 @@ $("btnPin").addEventListener("click",async()=>{
 document.querySelectorAll(".btnAct").forEach(b=>b.addEventListener("click",()=>actualizar(b)));
 document.querySelectorAll("nav button[data-tab]").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll("nav button[data-tab]").forEach(x=>x.classList.toggle("on",x===b));
-  ["registro","lista","rend"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.tab)); refresh();
+  ["registro","lista","rend","prog"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.tab)); refresh();
+  if(b.dataset.tab==="prog"&&window.progMostrar) progMostrar();
 }));
 optList($("lFinca"),CONFIG.FINCAS.map(f=>f.nombre),"Todas");
 optList($("rFinca"),CONFIG.FINCAS.map(f=>f.nombre),"Todas");

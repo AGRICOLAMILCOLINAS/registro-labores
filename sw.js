@@ -1,7 +1,7 @@
 // Guarda la app en el celular para que abra sin internet.
 // Al cambiar cualquier archivo, subir el número de versión.
-const VERSION = "labores-v16";
-const ARCHIVOS = ["./", "./index.html", "./config.js", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const VERSION = "labores-v17";
+const ARCHIVOS = ["./", "./index.html", "./config.js", "./app.js", "./prog.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

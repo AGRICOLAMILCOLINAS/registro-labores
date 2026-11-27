@@ -66,6 +66,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tarea{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--card)}
 .tareaHead{display:flex;justify-content:space-between;align-items:center}
 .tareaHead b{color:var(--green)}
+.quitar:disabled{opacity:.3}
 .quitar{border:0;background:none;color:var(--red);font-size:14px;cursor:pointer;padding:4px}
 .tErr{border-color:var(--red);box-shadow:0 0 0 2px var(--red2)}
 </style>
@@ -82,6 +83,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <button class="on" data-tab="registro">Registrar</button>
   <button data-tab="lista" class="adm hide">Registros</button>
   <button data-tab="rend" class="adm hide">Rendimientos</button>
+  <button data-tab="prog" class="adm hide">Programar</button>
   <button id="btnAdm" style="flex:0 0 52px" title="Acceso supervisores">🔒</button>
 </nav>
 
@@ -195,9 +197,36 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   </div>
   <div class="card" style="overflow-x:auto" id="rendTabla"></div>
 </section>
+<!-- ============ PROGRAMACIÓN SEMANAL (solo líderes) ============ -->
+<section id="tab-prog" class="hide">
+  <div class="card">
+    <p class="sub">Programación semanal</p>
+    <p class="note">Solo para líderes. Se programa la semana completa (lunes a sábado) con las labores en orden de prioridad.</p>
+    <div class="row">
+      <div><label>Finca</label><select id="pFinca"></select></div>
+      <div><label>Semana</label><select id="pSemana"></select></div>
+    </div>
+    <label>Líder</label><input id="pLider" placeholder="Nombre del líder">
+    <p class="note" id="pEstado"></p>
+  </div>
+  <div id="pCuerpo" class="hide">
+    <div class="card">
+      <button class="btn small sec" id="pCopiar" type="button">⧉ Copiar semana anterior</button>
+      <div id="pItems"></div>
+      <button class="btn sec" id="pAgregar" type="button">+ Agregar labor</button>
+    </div>
+    <div class="card">
+      <div id="pResumen"></div>
+      <button class="btn" id="pGuardar" type="button">Guardar programación</button>
+      <button class="btn sec" id="pImagen" type="button">📤 Generar imagen para WhatsApp</button>
+      <div id="pVista"></div>
+    </div>
+  </div>
+</section>
 </main>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="prog.js"></script>
 </body>
 </html>
