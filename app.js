@@ -305,7 +305,7 @@ function renderLista(){
     const tit=r.labor?`${esc(r.labor)}`:`${esc(r.novedad)} — todo el día`;
     const ar=arboles(r), conv=isFinite(ar)&&!["árboles","plantas"].includes(r.unidad);
     const det=r.labor?`${r.horaInicio}–${r.horaFin} (${fmt(r.horas)} h) · ${r.unidad?fmt(r.cantidad,1)+" "+r.unidad+(conv?` ≈ ${fmt(ar,0)} árboles`:""):"solo tiempo"}${r.lote?" · "+esc(r.lote):""}`:"";
-    const tag=r.labor?(isFinite(ar)&&Number(r.horas)>0?`<span class="tag ok">${fmt(ar/Number(r.horas),1)} árb/h</span>`:r.cumplimiento!==""?`<span class="tag ${semaforo(r.cumplimiento)}">${fmt(r.cumplimiento,0)} %</span>`:(r.unidad?`<span class="tag">${fmt(r.rendimiento)} ${r.unidad}/h</span>`:"")):`<span class="tag mid">${esc(r.novedad)}</span>`;
+    const tag=r.labor?(isFinite(ar)&&Number(r.horas)>0?`<span class="tag ok">${fmt(ar/Number(r.horas),1)} árb/h · ${fmt(ar/Number(r.horas)*JORNAL,0)} árb/día</span>`:r.cumplimiento!==""?`<span class="tag ${semaforo(r.cumplimiento)}">${fmt(r.cumplimiento,0)} %</span>`:(r.unidad?`<span class="tag">${fmt(r.rendimiento)} ${r.unidad}/h</span>`:"")):`<span class="tag mid">${esc(r.novedad)}</span>`;
     return `<div class="rec"><div><b>${esc(r.trabajador)}</b> — ${tit}<br><small>${r.fecha} · ${esc(r.finca)}${det?"<br>"+det:""}${r.labor&&r.novedad?"<br>Novedad: "+esc(r.novedad)+" (parte del día)":""}${r.obs?"<br>“"+esc(r.obs)+"”":""}</small></div>
       <div style="text-align:right">${tag}<br><small>${r.estado==="enviado"?"✓ enviado":"⏳ pendiente"}</small></div></div>`;
   }).join(""):`<p class="note">No hay registros para este filtro.</p>`;
@@ -328,11 +328,11 @@ function renderRend(){
   const nov={}; all.filter(r=>r.novedad).forEach(r=>{(nov[r.trabajador]=nov[r.trabajador]||{})[r.novedad]=(nov[r.trabajador][r.novedad]||0)+(r.novedadDuracion==="Todo el día"?1:0.5);});
   const tipos=[...new Set(all.filter(r=>r.novedad).map(r=>r.novedad))];
   $("rendTabla").innerHTML=(rows.length?`<p class="sub">Rendimiento por operario y labor (en árboles cuando se puede convertir)</p><table>
-    <tr><th>Operario</th><th>Labor</th><th class="n">Cant.</th><th class="n">Horas</th><th class="n">Por hora</th><th class="n">Por jornal</th></tr>
+    <tr><th>Operario</th><th>Labor</th><th class="n">Cant.</th><th class="n">Horas</th><th class="n">Por hora</th><th class="n">Por día</th></tr>
     ${rows.map(x=>{ const orig=[...x.uo].join("/"), conv=x.u==="árboles"&&orig&&orig!=="árboles";
       return `<tr><td>${esc(x.op)}<br><small style="color:var(--muted)">${esc(x.finca)}</small></td><td>${esc(x.labor)}<br><small style="color:var(--muted)">${x.u||"solo tiempo"}${conv?` (de ${fmt(x.qo,1)} ${esc(orig)})`:""}</small></td>
       <td class="n">${x.u?fmt(x.q,0):"—"}</td><td class="n">${fmt(x.h)}</td><td class="n">${x.u?fmt(x.rend,1):"—"}</td><td class="n">${x.u?`<b>${fmt(x.rend*JORNAL,0)}</b>`:"—"}</td></tr>`; }).join("")}</table>
-    <p class="note">Por jornal = por hora × ${fmt(JORNAL,1)} h. Conversión a árboles: m² y ha con la distancia de siembra de cada finca y lote (San Luis 6×5, Paltacs 7×7, La Morelia, El Porvenir y Palermo 6×6, Palermo lote 4 6×5); fertilización con la dosis por árbol; hoyos y puntos = 1 árbol. Metros, canastillas y otras unidades quedan en su unidad.</p>`
+    <p class="note">Por día = por hora × ${fmt(JORNAL,1)} h (jornada). Conversión a árboles: m² y ha con la distancia de siembra de cada finca y lote (San Luis 6×5, Paltacs 7×7, La Morelia, El Porvenir y Palermo 6×6, Palermo lote 4 6×5); fertilización con la dosis por árbol; hoyos y puntos = 1 árbol. Metros, canastillas y otras unidades quedan en su unidad.</p>`
     :`<p class="note">No hay labores registradas en este rango.</p>`)
    +(tipos.length?`<p class="sub" style="margin-top:18px">Novedades (días; parte del día = ½)</p><table><tr><th>Operario</th>${tipos.map(t=>`<th class="n">${esc(t)}</th>`).join("")}</tr>
      ${Object.entries(nov).map(([op,v])=>`<tr><td>${esc(op)}</td>${tipos.map(t=>`<td class="n">${v[t]?fmt(v[t],1):""}</td>`).join("")}</tr>`).join("")}</table>`:"");
