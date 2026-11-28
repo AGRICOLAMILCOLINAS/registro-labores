@@ -9,6 +9,10 @@ const JORNADA = CONFIG.JORNADA_H || 8.5;          // horas de un jornal
 const DIAS_SEM = CONFIG.DIAS_SEMANA || 6;         // lunes a sábado
 const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 let items = [], cargando = false;
+const DIAS_N = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+// El día fijo se guarda en la hoja al inicio de las indicaciones: "[Lunes] ..."
+const codificar = it => ({...it, ind: (it.dia ? `[${it.dia}] ` : "") + (it.ind || "")});
+const decodificar = it => { const m = String(it.ind || "").match(/^\[(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado)\]\s*/); return m ? {...it, dia: m[1], ind: it.ind.slice(m[0].length)} : {...it, dia: it.dia || ""}; };
 
 const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
 const lunesDe = s => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
@@ -40,7 +44,7 @@ function initProg(){
   $("pSemana").innerHTML = ops.join(""); $("pSemana").value = masDias(hoyL, 7);
   $("pFinca").addEventListener("change", () => { pref("progFinca", $("pFinca").value); cargar(); });
   $("pSemana").addEventListener("change", cargar);
-  $("pAgregar").addEventListener("click", () => { items.push({cod:"", lotes:[], resp:[], meta:"", unidad:"", ind:""}); pintar(); guardarLocal(); const c = $("pItems").lastElementChild; if (c){ c.scrollIntoView({behavior:"smooth", block:"start"}); } });
+  $("pAgregar").addEventListener("click", () => { items.push({cod:"", lotes:[], resp:[], meta:"", unidad:"", ind:"", dia:""}); pintar(); guardarLocal(); const c = $("pItems").lastElementChild; if (c){ c.scrollIntoView({behavior:"smooth", block:"start"}); } });
   $("pCopiar").addEventListener("click", copiarAnterior);
   $("pGuardar").addEventListener("click", guardar);
   $("pImagen").addEventListener("click", compartirImagen);
@@ -63,7 +67,7 @@ async function leerRemoto(semana, finca){
   try{
     const u = CONFIG.PROG_URL + "?accion=leer&clave=" + encodeURIComponent(claveSup) + "&cultivo=" + encodeURIComponent(fincaObj(finca).cultivo) + "&finca=" + encodeURIComponent(finca) + "&semana=" + semana + "&t=" + Date.now();
     const j = await (await fetch(u)).json();
-    return j.ok ? {items: j.items || [], lider: j.lider || ""} : null;
+    return j.ok ? {items: (j.items || []).map(decodificar), lider: j.lider || ""} : null;
   }catch(e){ return null; }
 }
 function guardarLocal(pendiente = true){
@@ -98,6 +102,8 @@ function pintar(){
         <div><label>Unidad</label><select data-k="unidad"><option value="">—</option>${CONFIG.UNIDADES.map(u=>`<option ${u===it.unidad?"selected":""}>${u}</option>`).join("")}</select></div>
       </div>
       <div class="hint" data-k="jor"></div>
+      <label>Día fijo (opcional)</label>
+      <select data-k="dia"><option value="">Sin día fijo — sigue el orden de prioridad</option>${DIAS_N.map(d=>`<option ${d===it.dia?"selected":""}>${d}</option>`).join("")}</select>
       <label>Indicaciones (opcional)</label>
       <textarea data-k="ind" placeholder="Ej: empezar por el lote 3; dosis 980 g por árbol">${esc(it.ind)}</textarea>
     </div>`).join("") || `<p class="note" style="margin-top:12px">Todavía no hay labores en esta semana.</p>`;
@@ -111,6 +117,7 @@ function pintar(){
     }));
     c.querySelector('[data-k="cod"]').addEventListener("change", e => { it.cod = e.target.value; const l = laborObj(it.cod); if (l && l.u) it.unidad = l.u; pintar(); guardarLocal(); });
     ["meta","ind"].forEach(k => c.querySelector(`[data-k="${k}"]`).addEventListener("input", e => { it[k] = e.target.value; jorTxt(c, it); resumen(); guardarLocal(); }));
+    c.querySelector('[data-k="dia"]').addEventListener("change", e => { it.dia = e.target.value; resumen(); guardarLocal(); });
     c.querySelector('[data-k="unidad"]').addEventListener("change", e => { it.unidad = e.target.value; jorTxt(c, it); resumen(); guardarLocal(); });
     const todos = c.querySelector('[data-k="todos"]');
     const leer = () => { it.lotes = [...c.querySelectorAll('[data-k="lote"]:checked')].map(x=>x.value); it.resp = [...c.querySelectorAll('[data-k="resp"]:checked')].map(x=>x.value); guardarLocal(); };
@@ -137,7 +144,24 @@ function resumen(){
     <div class="kpi"><b>${items.length}</b><span>labores</span></div>
     <div class="kpi ${tot?cls:""}"><b>${tot?fmt(tot,1):"—"}</b><span>jornales estimados</span></div>
     <div class="kpi"><b>${fmt(disp,0)}</b><span>jornales disponibles</span></div></div>
-    <p class="note">${gente.size ? gente.size : f.operarios.length} personas × ${DIAS_SEM} días.${sin ? ` ${sin} labor${sin>1?"es":""} sin estimación (falta meta o historial).` : ""}${tot > disp ? " <b>La programación supera los jornales disponibles.</b>" : ""}</p>`;
+    <p class="note">${gente.size ? gente.size : f.operarios.length} personas × ${DIAS_SEM} días.${sin ? ` ${sin} labor${sin>1?"es":""} sin estimación (falta meta o historial).` : ""}${tot > disp ? " <b>La programación supera los jornales disponibles.</b>" : ""}</p>` + vistaOperarios();
+}
+
+/* ---------- Plan por operario ---------- */
+// Cada operario ve sus labores: primero las de día fijo (por día), después las demás en el orden de prioridad.
+function planPorOperario(){
+  const conResp = items.filter(it => it.cod && it.resp.length), sinResp = items.filter(it => it.cod && !it.resp.length);
+  const nombres = [...new Set(conResp.flatMap(it => it.resp))];
+  const grupos = (nombres.length ? nombres : ["Todo el equipo"]).map(n => {
+    const mias = items.filter(it => it.cod && (!it.resp.length || it.resp.includes(n)));
+    return {n, fijas: mias.filter(it => it.dia).sort((a,b) => DIAS_N.indexOf(a.dia) - DIAS_N.indexOf(b.dia)), prio: mias.filter(it => !it.dia)};
+  });
+  return grupos;
+}
+function vistaOperarios(){
+  const g = planPorOperario(); if (!items.some(it => it.cod)) return "";
+  return `<p class="sub" style="margin-top:14px">Orden de cada operario</p>` + g.map(x => `<p class="note" style="margin:4px 0"><b>${esc(x.n)}:</b> ${
+    [...x.fijas.map(it => `📅 ${it.dia}: ${esc((laborObj(it.cod)||{}).n||"")}`), ...x.prio.map((it,k) => `${k+1}. ${esc((laborObj(it.cod)||{}).n||"")}`)].join(" → ")}</p>`).join("");
 }
 
 /* ---------- Copiar, guardar ---------- */
@@ -168,7 +192,7 @@ async function guardar(){
   try{
     const f = fincaObj($("pFinca").value);
     const body = {accion:"guardar", clave: claveSup, cultivo: f.cultivo, finca: f.nombre, semana: $("pSemana").value, lider: $("pLider").value,
-      items: items.map((it, i) => ({...it, prioridad: i+1, labor: (laborObj(it.cod)||{}).n || "", jornales: (jornales(it)||{}).j ? +jornales(it).j.toFixed(1) : ""}))};
+      items: items.map((it, i) => ({...codificar(it), prioridad: i+1, labor: (laborObj(it.cod)||{}).n || "", jornales: (jornales(it)||{}).j ? +jornales(it).j.toFixed(1) : ""}))};
     const j = await (await fetch(CONFIG.PROG_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)})).json();
     if (!j.ok) throw new Error(j.error || "error");
     guardarLocal(false); estado(`Guardado en la hoja ✓ (${items.length} labores).`, "ok");
@@ -189,22 +213,31 @@ function dibujar(){
   const W = 1080, M = 56, PAD = 44, color = getComputedStyle(document.documentElement).getPropertyValue("--green").trim() || "#2f6b3a";
   const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
   const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-  const ANCHO = W - M*2 - PAD - 30, GAP = 78;
-  // 1) medir
-  const bloques = items.map((it, i) => {
+  const ANCHO = W - M*2 - PAD - 30, GAP = 66, FIJO = "#6A1B9A";
+  // 1) armar la lista de elementos a dibujar
+  const tarjeta = (it, badge, bcolor, nota) => {
     const l = laborObj(it.cod) || {n:"(sin labor)"};
-    ctx.font = `700 40px ${FONT}`; const tit = envolver(ctx, l.n, ANCHO);
-    ctx.font = `400 29px ${FONT}`;
+    ctx.font = `700 38px ${FONT}`; const tit = envolver(ctx, l.n, ANCHO);
+    ctx.font = `400 28px ${FONT}`;
     const det = [];
-    if (it.lotes.length) det.push(["📍 ", (f.lotes && f.lotes.length && it.lotes.length === f.lotes.length) ? "Todos los lotes" : it.lotes.join(", ")]);
-    if (Number(it.meta) > 0) det.push(["🎯 Meta semana: ", fmt(Number(it.meta), Number(it.meta) % 1 ? 1 : 0) + " " + (it.unidad || "")]);
-    if (it.resp.length) det.push(["👤 ", it.resp.join(", ")]);
-    if (it.ind) det.push(["📝 ", it.ind]);
-    const lineas = det.map(([p, t]) => envolver(ctx, p + t, ANCHO));
-    const h = 28 + 52 + 16 + tit.length * 48 + lineas.reduce((s, a) => s + a.length * 40, 0) + 26;
-    return {tit, lineas, h};
+    if (it.lotes.length) det.push("📍 " + ((f.lotes && f.lotes.length && it.lotes.length === f.lotes.length) ? "Todos los lotes" : it.lotes.join(", ")));
+    if (Number(it.meta) > 0) det.push("🎯 Meta semana: " + fmt(Number(it.meta), Number(it.meta) % 1 ? 1 : 0) + " " + (it.unidad || ""));
+    const otros = it.resp.filter(r => r !== nota); if (otros.length) det.push("🤝 Con: " + otros.join(", "));
+    if (it.ind) det.push("📝 " + it.ind);
+    const lineas = det.map(t => envolver(ctx, t, ANCHO));
+    return {t:"card", tit, lineas, badge, bcolor, h: 24 + 48 + 14 + tit.length * 46 + lineas.reduce((s, a) => s + a.length * 38, 0) + 22};
+  };
+  const els = [];
+  planPorOperario().forEach((g, gi) => {
+    els.push({t:"op", n:g.n, h:(gi ? 96 : 70)});
+    g.fijas.forEach(it => els.push(tarjeta(it, `📅 ${it.dia.toUpperCase()} — PRIMERO ESE DÍA`, FIJO, g.n)));
+    if (g.fijas.length && g.prio.length) els.push({t:"txt", s:"Los demás días, y al terminar la labor del día fijo:", h:58});
+    g.prio.forEach((it, k) => {
+      const c = tarjeta(it, `PRIORIDAD ${k+1}`, colorP(k), g.n); c.start = k === 0; els.push(c);
+      if (k < g.prio.length - 1) els.push({t:"arrow", s:`Al terminar la prioridad ${k+1}, seguir con la ${k+2}`, h:GAP});
+    });
   });
-  const HEAD = 300, FOOT = 190, H = HEAD + bloques.reduce((s, b) => s + b.h, 0) + GAP * Math.max(0, bloques.length - 1) + FOOT;
+  const HEAD = 290, FOOT = 170, H = HEAD + els.reduce((s, e) => s + e.h, 0) + FOOT;
   cv.width = W; cv.height = H;
   // 2) pintar
   ctx.fillStyle = "#f4f6f2"; ctx.fillRect(0, 0, W, H);
@@ -213,35 +246,37 @@ function dibujar(){
   ctx.font = `800 60px ${FONT}`; ctx.fillText(f.nombre, M, 132);
   ctx.font = `500 32px ${FONT}`; ctx.fillText(`Programación semana del ${rotSemana(sem)}` + ($("pLider").value ? ` · Líder: ${$("pLider").value}` : ""), M, 182);
   ctx.fillStyle = "#1d2a1f"; ctx.font = `700 28px ${FONT}`;
-  ctx.fillText("Se termina una labor y enseguida se sigue con la siguiente.", M, 260);
+  ctx.fillText("Cada operario sigue su orden: termina una labor y sigue con la otra.", M, 258);
   let y = HEAD;
-  bloques.forEach((b, i) => {
-    const c = colorP(i);
-    // tarjeta con franja de color
-    ctx.fillStyle = "#fff"; ctx.strokeStyle = c; ctx.lineWidth = 4; rrect(ctx, M, y, W - M*2, b.h, 22); ctx.fill(); ctx.stroke();
-    ctx.save(); rrect(ctx, M, y, W - M*2, b.h, 22); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(M, y, 22, b.h); ctx.restore();
-    // etiqueta PRIORIDAD N
-    const x0 = M + PAD, txt = `PRIORIDAD ${i+1}`;
-    ctx.font = `800 30px ${FONT}`; const tw = ctx.measureText(txt).width + 44;
-    ctx.fillStyle = c; rrect(ctx, x0, y + 28, tw, 52, 26); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(txt, x0 + 22, y + 65);
-    if (i === 0){ ctx.fillStyle = c; ctx.font = `700 26px ${FONT}`; ctx.fillText("◀ EMPEZAR AQUÍ", x0 + tw + 18, y + 64); }
-    let yy = y + 28 + 52 + 16 + 38;
-    ctx.fillStyle = "#1d2a1f"; ctx.font = `700 40px ${FONT}`; b.tit.forEach(t => { ctx.fillText(t, x0, yy); yy += 48; });
-    ctx.fillStyle = "#3d4a3f"; ctx.font = `400 29px ${FONT}`; b.lineas.forEach(a => a.forEach(t => { ctx.fillText(t, x0, yy); yy += 40; }));
-    y += b.h;
-    // flecha hacia la siguiente
-    if (i < bloques.length - 1){
-      const cx = M + 70, n = colorP(i+1);
-      ctx.strokeStyle = "#8a958b"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, y + 6); ctx.lineTo(cx, y + GAP - 22); ctx.stroke();
-      ctx.fillStyle = "#8a958b"; ctx.beginPath(); ctx.moveTo(cx - 16, y + GAP - 26); ctx.lineTo(cx + 16, y + GAP - 26); ctx.lineTo(cx, y + GAP - 6); ctx.closePath(); ctx.fill();
-      ctx.font = `600 27px ${FONT}`; ctx.fillStyle = "#5f6d61";
-      ctx.fillText(`Al terminar la prioridad ${i+1}, seguir con la prioridad ${i+2}`, cx + 34, y + GAP/2 + 10);
-      y += GAP;
+  els.forEach(e => {
+    if (e.t === "op"){
+      const yy = y + e.h - 62;
+      ctx.fillStyle = "#1d2a1f"; rrect(ctx, M, yy, W - M*2, 54, 14); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = `800 32px ${FONT}`; ctx.fillText("👤 " + e.n.toUpperCase(), M + 22, yy + 39);
+    } else if (e.t === "card"){
+      const c = e.bcolor, yy = y + 8;
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = c; ctx.lineWidth = 4; rrect(ctx, M, yy, W - M*2, e.h - 8, 22); ctx.fill(); ctx.stroke();
+      ctx.save(); rrect(ctx, M, yy, W - M*2, e.h - 8, 22); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(M, yy, 22, e.h); ctx.restore();
+      const x0 = M + PAD;
+      ctx.font = `800 28px ${FONT}`; const tw = ctx.measureText(e.badge).width + 40;
+      ctx.fillStyle = c; rrect(ctx, x0, yy + 20, tw, 48, 24); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText(e.badge, x0 + 20, yy + 54);
+      if (e.start){ ctx.fillStyle = c; ctx.font = `700 25px ${FONT}`; ctx.fillText("◀ EMPEZAR AQUÍ", x0 + tw + 16, yy + 53); }
+      let ty = yy + 20 + 48 + 14 + 36;
+      ctx.fillStyle = "#1d2a1f"; ctx.font = `700 38px ${FONT}`; e.tit.forEach(t => { ctx.fillText(t, x0, ty); ty += 46; });
+      ctx.fillStyle = "#3d4a3f"; ctx.font = `400 28px ${FONT}`; e.lineas.forEach(a => a.forEach(t => { ctx.fillText(t, x0, ty); ty += 38; }));
+    } else if (e.t === "arrow"){
+      const cx = M + 70;
+      ctx.strokeStyle = "#8a958b"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, y + 12); ctx.lineTo(cx, y + e.h - 18); ctx.stroke();
+      ctx.fillStyle = "#8a958b"; ctx.beginPath(); ctx.moveTo(cx - 15, y + e.h - 22); ctx.lineTo(cx + 15, y + e.h - 22); ctx.lineTo(cx, y + e.h - 2); ctx.closePath(); ctx.fill();
+      ctx.font = `600 26px ${FONT}`; ctx.fillStyle = "#5f6d61"; ctx.fillText(e.s, cx + 32, y + e.h/2 + 12);
+    } else if (e.t === "txt"){
+      ctx.font = `700 27px ${FONT}`; ctx.fillStyle = "#5f6d61"; ctx.fillText(e.s, M + 4, y + 42);
     }
+    y += e.h;
   });
-  ctx.fillStyle = "#5f6d61"; ctx.font = `500 27px ${FONT}`;
-  envolver(ctx, "No se empieza una prioridad nueva hasta terminar la anterior, salvo que el líder indique otra cosa. Registre cada día en la app lo que hizo.", W - M*2).forEach((t, k) => ctx.fillText(t, M, y + 60 + k*38));
+  ctx.fillStyle = "#5f6d61"; ctx.font = `500 26px ${FONT}`;
+  envolver(ctx, "No se empieza una prioridad nueva hasta terminar la anterior, salvo que el líder indique otra cosa. Las labores con día fijo se hacen primero ese día. Registre cada día en la app lo que hizo.", W - M*2).forEach((t, k) => ctx.fillText(t, M, y + 56 + k*36));
   return cv;
 }
 async function compartirImagen(){
