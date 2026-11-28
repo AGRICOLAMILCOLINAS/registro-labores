@@ -82,8 +82,8 @@ function pintar(){
   const labs = CONFIG.LABORES[f.cultivo] || [];
   const lotes = f.lotes || [], gente = [...f.operarios, "Contratista"];
   $("pItems").innerHTML = items.map((it, i) => `
-    <div class="tarea pItem" data-i="${i}">
-      <div class="tareaHead"><b>Prioridad ${i+1}</b>
+    <div class="tarea pItem" data-i="${i}" style="border-left:6px solid ${colorP(i)}">
+      <div class="tareaHead"><b style="background:${colorP(i)};color:#fff;padding:3px 10px;border-radius:99px;font-size:13px">PRIORIDAD ${i+1}</b>
         <span><button type="button" class="quitar" data-a="sube" ${i===0?"disabled":""} title="Subir">▲</button>
         <button type="button" class="quitar" data-a="baja" ${i===items.length-1?"disabled":""} title="Bajar">▼</button>
         <button type="button" class="quitar" data-a="quita" title="Quitar">✕</button></span></div>
@@ -181,26 +181,30 @@ function envolver(ctx, txt, ancho){
   const out = []; String(txt).split("\n").forEach(par => { let lin = ""; par.split(" ").forEach(w => { const t = lin ? lin + " " + w : w; if (ctx.measureText(t).width > ancho && lin){ out.push(lin); lin = w; } else lin = t; }); out.push(lin); });
   return out;
 }
+const COLORES_P = ["#C62828","#EF6C00","#F9A825","#2E7D32","#1565C0","#6A1B9A","#546E7A"];
+const colorP = i => COLORES_P[Math.min(i, COLORES_P.length - 1)];
+function rrect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
 function dibujar(){
   const f = fincaObj($("pFinca").value), sem = $("pSemana").value;
-  const W = 1080, M = 56, IN = 92, color = getComputedStyle(document.documentElement).getPropertyValue("--green").trim() || "#2f6b3a";
+  const W = 1080, M = 56, PAD = 44, color = getComputedStyle(document.documentElement).getPropertyValue("--green").trim() || "#2f6b3a";
   const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
   const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const ANCHO = W - M*2 - PAD - 30, GAP = 78;
   // 1) medir
   const bloques = items.map((it, i) => {
     const l = laborObj(it.cod) || {n:"(sin labor)"};
-    ctx.font = `700 38px ${FONT}`; const tit = envolver(ctx, l.n, W - M*2 - IN - 20);
+    ctx.font = `700 40px ${FONT}`; const tit = envolver(ctx, l.n, ANCHO);
     ctx.font = `400 29px ${FONT}`;
     const det = [];
     if (it.lotes.length) det.push(["📍 ", (f.lotes && f.lotes.length && it.lotes.length === f.lotes.length) ? "Todos los lotes" : it.lotes.join(", ")]);
     if (Number(it.meta) > 0) det.push(["🎯 Meta semana: ", fmt(Number(it.meta), Number(it.meta) % 1 ? 1 : 0) + " " + (it.unidad || "")]);
     if (it.resp.length) det.push(["👤 ", it.resp.join(", ")]);
     if (it.ind) det.push(["📝 ", it.ind]);
-    const lineas = det.map(([p, t]) => envolver(ctx, p + t, W - M*2 - IN - 20));
-    const h = 30 + tit.length * 46 + lineas.reduce((s, a) => s + a.length * 40, 0) + 30;
+    const lineas = det.map(([p, t]) => envolver(ctx, p + t, ANCHO));
+    const h = 28 + 52 + 16 + tit.length * 48 + lineas.reduce((s, a) => s + a.length * 40, 0) + 26;
     return {tit, lineas, h};
   });
-  const HEAD = 250, FOOT = 170, H = HEAD + bloques.reduce((s, b) => s + b.h + 18, 0) + FOOT;
+  const HEAD = 300, FOOT = 190, H = HEAD + bloques.reduce((s, b) => s + b.h, 0) + GAP * Math.max(0, bloques.length - 1) + FOOT;
   cv.width = W; cv.height = H;
   // 2) pintar
   ctx.fillStyle = "#f4f6f2"; ctx.fillRect(0, 0, W, H);
@@ -208,19 +212,36 @@ function dibujar(){
   ctx.fillStyle = "#fff"; ctx.font = `600 30px ${FONT}`; ctx.fillText(`${CONFIG.EMPRESA || ""} · ${f.cultivo}`.toUpperCase(), M, 62);
   ctx.font = `800 60px ${FONT}`; ctx.fillText(f.nombre, M, 132);
   ctx.font = `500 32px ${FONT}`; ctx.fillText(`Programación semana del ${rotSemana(sem)}` + ($("pLider").value ? ` · Líder: ${$("pLider").value}` : ""), M, 182);
+  ctx.fillStyle = "#1d2a1f"; ctx.font = `700 28px ${FONT}`;
+  ctx.fillText("Se termina una labor y enseguida se sigue con la siguiente.", M, 260);
   let y = HEAD;
   bloques.forEach((b, i) => {
-    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#dfe5dc"; ctx.lineWidth = 2;
-    const r = 22; ctx.beginPath(); ctx.moveTo(M+r, y); ctx.arcTo(W-M, y, W-M, y+b.h, r); ctx.arcTo(W-M, y+b.h, M, y+b.h, r); ctx.arcTo(M, y+b.h, M, y, r); ctx.arcTo(M, y, W-M, y, r); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(M + 50, y + 58, 30, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(String(i+1), M + 50, y + 70); ctx.textAlign = "left";
-    let yy = y + 30 + 36;
-    ctx.fillStyle = "#1d2a1f"; ctx.font = `700 38px ${FONT}`; b.tit.forEach(t => { ctx.fillText(t, M + IN + 10, yy); yy += 46; });
-    ctx.fillStyle = "#3d4a3f"; ctx.font = `400 29px ${FONT}`; b.lineas.forEach(a => a.forEach(t => { ctx.fillText(t, M + IN + 10, yy); yy += 40; }));
-    y += b.h + 18;
+    const c = colorP(i);
+    // tarjeta con franja de color
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = c; ctx.lineWidth = 4; rrect(ctx, M, y, W - M*2, b.h, 22); ctx.fill(); ctx.stroke();
+    ctx.save(); rrect(ctx, M, y, W - M*2, b.h, 22); ctx.clip(); ctx.fillStyle = c; ctx.fillRect(M, y, 22, b.h); ctx.restore();
+    // etiqueta PRIORIDAD N
+    const x0 = M + PAD, txt = `PRIORIDAD ${i+1}`;
+    ctx.font = `800 30px ${FONT}`; const tw = ctx.measureText(txt).width + 44;
+    ctx.fillStyle = c; rrect(ctx, x0, y + 28, tw, 52, 26); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(txt, x0 + 22, y + 65);
+    if (i === 0){ ctx.fillStyle = c; ctx.font = `700 26px ${FONT}`; ctx.fillText("◀ EMPEZAR AQUÍ", x0 + tw + 18, y + 64); }
+    let yy = y + 28 + 52 + 16 + 38;
+    ctx.fillStyle = "#1d2a1f"; ctx.font = `700 40px ${FONT}`; b.tit.forEach(t => { ctx.fillText(t, x0, yy); yy += 48; });
+    ctx.fillStyle = "#3d4a3f"; ctx.font = `400 29px ${FONT}`; b.lineas.forEach(a => a.forEach(t => { ctx.fillText(t, x0, yy); yy += 40; }));
+    y += b.h;
+    // flecha hacia la siguiente
+    if (i < bloques.length - 1){
+      const cx = M + 70, n = colorP(i+1);
+      ctx.strokeStyle = "#8a958b"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, y + 6); ctx.lineTo(cx, y + GAP - 22); ctx.stroke();
+      ctx.fillStyle = "#8a958b"; ctx.beginPath(); ctx.moveTo(cx - 16, y + GAP - 26); ctx.lineTo(cx + 16, y + GAP - 26); ctx.lineTo(cx, y + GAP - 6); ctx.closePath(); ctx.fill();
+      ctx.font = `600 27px ${FONT}`; ctx.fillStyle = "#5f6d61";
+      ctx.fillText(`Al terminar la prioridad ${i+1}, seguir con la prioridad ${i+2}`, cx + 34, y + GAP/2 + 10);
+      y += GAP;
+    }
   });
   ctx.fillStyle = "#5f6d61"; ctx.font = `500 27px ${FONT}`;
-  envolver(ctx, "El número es el orden de prioridad: termine la labor 1 antes de pasar a la 2, salvo que el líder indique otra cosa. Registre cada día en la app lo que hizo.", W - M*2).forEach((t, k) => ctx.fillText(t, M, y + 40 + k*38));
+  envolver(ctx, "No se empieza una prioridad nueva hasta terminar la anterior, salvo que el líder indique otra cosa. Registre cada día en la app lo que hizo.", W - M*2).forEach((t, k) => ctx.fillText(t, M, y + 60 + k*38));
   return cv;
 }
 async function compartirImagen(){
