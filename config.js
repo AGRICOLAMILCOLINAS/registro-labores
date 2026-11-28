@@ -64,12 +64,25 @@ const CONFIG = {
     ]
   },
 
+  // Rendimientos en ÁRBOLES:
+  //  - marco = distancia de siembra (m x m) de la finca; marcoLote = lotes con otra distancia.
+  //  - m² y ha se pasan a árboles con el marco; hoyos y puntos cuentan 1 por árbol.
+  //  - kg/g de fertilización se pasan a árboles con la dosis por árbol (gramos).
+  JORNAL_H: 8.5,
+  DOSIS_G: {
+    "H08": { // Fertilización granulada (g por árbol). Actualizar cuando cambie la dosis.
+      "El Porvenir": {"Lote 1":914, "Lote 2":980, "Lote 3":980, "Lote 4":1000},
+      "La Morelia": 650,
+      "Huerto Palermo": 450
+    }
+  },
+
   FINCAS: [
-    {nombre:"La Morelia", lider:"Edwin", lotes:["Lote 1","Lote 2","Lote 3","Lote 4","Lote 5","Lote 6"],     cultivo:"Aguacate Hass", operarios:["Adalberto","Francisco","Edwin","James"]},
-    {nombre:"Huerto Palermo", lider:"Edwin", lotes:["Lote 1","Lote 2","Lote 3","Lote 4"], cultivo:"Aguacate Hass", operarios:["Jesús","Edwin","James"]},
-    {nombre:"El Porvenir", lider:"James", lotes:["Lote 1","Lote 2","Lote 3","Lote 4"],    cultivo:"Aguacate Hass", operarios:["Jorge","Alexis","Edwin","James"]},
-    {nombre:"San Luis", lider:"Felipe", lotes:["Lote 1","Lote 2","Lote 3"],       cultivo:"Aguacate Hass", operarios:["Yeison","Don Albeiro","Edwin","James"]},
-    {nombre:"Paltacs", lider:"Felipe", lotes:["Lote 1","Lote 2","Lote 3","Lote 4"],        cultivo:"Aguacate Hass", operarios:["John","Alejandro","Marta","Edwin","James"]}
+    {nombre:"La Morelia", lider:"Edwin", marco:"6x6", lotes:["Lote 1","Lote 2","Lote 3","Lote 4","Lote 5","Lote 6"],     cultivo:"Aguacate Hass", operarios:["Adalberto","Francisco","Edwin","James"]},
+    {nombre:"Huerto Palermo", lider:"Edwin", marco:"6x6", marcoLote:{"Lote 4":"6x5"}, lotes:["Lote 1","Lote 2","Lote 3","Lote 4"], cultivo:"Aguacate Hass", operarios:["Jesús","Edwin","James"]},
+    {nombre:"El Porvenir", lider:"James", marco:"6x6", lotes:["Lote 1","Lote 2","Lote 3","Lote 4"],    cultivo:"Aguacate Hass", operarios:["Jorge","Alexis","Edwin","James"]},
+    {nombre:"San Luis", lider:"Felipe", marco:"6x5", lotes:["Lote 1","Lote 2","Lote 3"],       cultivo:"Aguacate Hass", operarios:["Yeison","Don Albeiro","Edwin","James"]},
+    {nombre:"Paltacs", lider:"Felipe", marco:"7x7", lotes:["Lote 1","Lote 2","Lote 3","Lote 4"],        cultivo:"Aguacate Hass", operarios:["John","Alejandro","Marta","Edwin","James"]}
   ]
 };
 /* ===================================================================== */
