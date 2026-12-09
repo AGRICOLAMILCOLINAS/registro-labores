@@ -102,15 +102,15 @@ function nuevaTarea(hIni){
     <div class="hint" data-k="info"></div>
     <label>Lotes (puede marcar varios)</label>
     <div class="chk" data-k="lotes">${ls.length?`<label><input type="checkbox" data-k="todos"> <b>Todos</b></label>`+ls.map(l=>`<label><input type="checkbox" class="lote" value="${esc(l)}"> ${esc(l)}</label>`).join(""):`<span class="note">${f?"Esta finca no tiene lotes cargados":"Primero elija la finca"}</span>`}</div>
-    <div class="row3">
+    <div class="row">
       <div><label>Hora inicio</label><input type="time" data-k="hIni"></div>
       <div><label>Hora fin</label><input type="time" data-k="hFin"></div>
-      <div><label>Pausas (min)</label><input type="number" data-k="pausa" min="0" step="5" value="0" inputmode="numeric"></div>
     </div>
     <div class="row">
+      <div><label>Pausas / almuerzo (min)</label><input type="number" data-k="pausa" min="0" step="5" value="0" inputmode="numeric"></div>
       <div><label>Unidad</label><select data-k="unidad"></select></div>
-      <div data-k="cantBox"><label>Cantidad realizada</label><input type="number" data-k="cantidad" min="0" step="any" inputmode="decimal" placeholder="Ej: 120 (sin puntos de miles)"></div>
     </div>
+    <div data-k="cantBox"><label>Cantidad realizada</label><input type="number" data-k="cantidad" min="0" step="any" inputmode="decimal" placeholder="Ej: 120 (sin puntos de miles)"></div>
     <div class="calc">
       <div class="kpi"><b data-k="kHoras">0,0</b><span>horas efectivas</span></div>
       <div class="kpi"><b data-k="kRend">—</b><span data-k="kRendU">por hora</span></div>
