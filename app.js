@@ -284,8 +284,9 @@ function datos(){ const loc=load(); if(!remotos) return loc; const ids=new Set(r
 async function cargarRemotos(clave){
   if(!CONFIG.SYNC_URL) throw new Error("sin hoja");
   if(!navigator.onLine) throw new Error("offline");
-  const res=await fetch(CONFIG.SYNC_URL+"?clave="+encodeURIComponent(clave)+"&t="+Date.now());
-  const j=await res.json();
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),40000);
+  let j; try{ const res=await fetch(CONFIG.SYNC_URL+"?clave="+encodeURIComponent(clave)+"&t="+Date.now(),{signal:ctl.signal}); j=await res.json(); }
+  catch(e){ throw new Error(e.name==="AbortError"?"lento":"red"); } finally{ clearTimeout(tm); }
   if(!j.ok) throw new Error(j.error||"error");
   if(!Array.isArray(j.registros)) throw new Error("version");
   const f2=v=>{ v=String(v??""); const m=v.match(/^(\d{4}-\d{2}-\d{2})/); if(m) return m[1]; const m2=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m2?`${m2[3]}-${m2[2].padStart(2,"0")}-${m2[1].padStart(2,"0")}`:v; };
@@ -354,7 +355,7 @@ $("btnPin").addEventListener("click",async()=>{
   const c=$("pin").value.trim(); if(!c) return;
   const b=$("btnPin"); b.disabled=true; b.textContent="Verificando…";
   try{ await cargarRemotos(c); claveSup=c; $("pin").value=""; setAdmin(true); }
-  catch(e){ msg($("msgPin"), e.message==="clave"?"Clave incorrecta.":e.message==="version"?"Falta actualizar el código de la Google Sheet (Apps Script) a la versión nueva.":e.message==="offline"?"Necesita internet para ver la información de todas las fincas.":"No se pudo conectar con la hoja. Intente de nuevo.","bad"); }
+  catch(e){ msg($("msgPin"), e.message==="clave"?"Clave incorrecta.":e.message==="version"?"Falta actualizar el código de la Google Sheet (Apps Script) a la versión nueva.":e.message==="offline"?"Necesita internet para ver la información de todas las fincas.":e.message==="lento"?"La hoja tardó demasiado en responder (señal débil o la hoja está ocupada). Intente de nuevo en un momento.":"No se pudo conectar con la hoja. Intente de nuevo.","bad"); }
   finally{ b.disabled=false; b.textContent="Entrar"; }
 });
 document.querySelectorAll(".btnAct").forEach(b=>b.addEventListener("click",()=>actualizar(b)));
