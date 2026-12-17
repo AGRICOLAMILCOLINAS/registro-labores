@@ -31,6 +31,7 @@ const CONFIG = {
       {c:"H14", n:"Poda sencilla (una rama)",                              u:"árboles", meta:null},
       {c:"H15", n:"Sellado y cicatrización",                               u:"árboles", meta:null},
       {c:"H29", n:"Recolección de madera de podas",                        u:"árboles", meta:null},
+      {c:"H35", n:"Repicada de poda",                                      u:"árboles", meta:null},
       {c:"H27", n:"Drench",                                                u:"árboles", meta:null},
       {c:"H28", n:"Control de hormiga arriera",                            u:"hormigueros", meta:null},
       {c:"H16", n:"Monitoreo de plagas y enfermedades",                    u:"árboles", meta:null},
